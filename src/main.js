@@ -26,16 +26,39 @@ const audio = createAudioSystem();
 
 const ui = createInterfaceSystem({
   onStartLevel: startLevel,
+  onLevelSelect: () => {
+    gameState.transition(GAME_STATES.LEVEL_SELECT);
+    ui.syncState(gameState.state);
+  },
+  onHowToPlay: () => {
+    gameState.transition(GAME_STATES.HOW_TO_PLAY);
+    ui.syncState(gameState.state);
+  },
+  onToggleSound: toggleSound,
   onResume: () => {
     gameState.transition(GAME_STATES.PLAYING);
     ui.syncState(gameState.state);
   },
-  onRestart: () => startLevel(gameState.state.currentLevel),
+  onRestart: () => {
+    if (gameState.state.current === GAME_STATES.PAUSED) {
+      gameState.transition(GAME_STATES.PLAYING);
+    }
+    startLevel(gameState.state.currentLevel);
+  },
   onMenu: () => {
+    trains.clear();
+    scheduling.reset();
     gameState.transition(GAME_STATES.MENU);
     ui.syncState(gameState.state);
   },
 });
+
+function toggleSound() {
+  const nextMuted = !audio.isMuted();
+  audio.setMuted(nextMuted);
+  gameState.state.muted = nextMuted;
+  ui.syncState(gameState.state);
+}
 
 function startLevel(levelId) {
   gameState.resetLevel(levelId);
@@ -121,12 +144,7 @@ document.getElementById('btn-pause').addEventListener('click', () => {
   }
 });
 
-document.getElementById('btn-mute').addEventListener('click', (e) => {
-  const nextMuted = !audio.isMuted();
-  audio.setMuted(nextMuted);
-  gameState.state.muted = nextMuted;
-  e.currentTarget.textContent = nextMuted ? 'Audio: Off' : 'Audio: On';
-});
+document.getElementById('btn-mute').addEventListener('click', toggleSound);
 
 // Boot sequence
 gameState.transition(GAME_STATES.MENU);

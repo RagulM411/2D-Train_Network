@@ -1,13 +1,23 @@
+import { GAME_CONFIG } from '../config/gameConfig.js';
 import { GAME_STATES } from '../engine/gameState.js';
 
 /**
- * Interface system: synchronizes HUD elements and state-driven overlays.
+ * Interface system: synchronizes HUD elements and state-driven navigation overlays.
  */
-export function createInterfaceSystem({ onStartLevel, onResume, onRestart, onMenu }) {
+export function createInterfaceSystem({
+  onStartLevel,
+  onLevelSelect,
+  onHowToPlay,
+  onToggleSound,
+  onResume,
+  onRestart,
+  onMenu,
+}) {
   const elLevel = document.getElementById('hud-level');
   const elDeliveries = document.getElementById('hud-deliveries');
   const elScore = document.getElementById('hud-score');
   const elLives = document.getElementById('hud-lives');
+  const btnMute = document.getElementById('btn-mute');
   const overlay = document.getElementById('ui-overlay');
   const overlayTitle = document.getElementById('overlay-title');
   const overlaySubtitle = document.getElementById('overlay-subtitle');
@@ -18,6 +28,9 @@ export function createInterfaceSystem({ onStartLevel, onResume, onRestart, onMen
     elDeliveries.textContent = `${state.deliveries} / ${state.targetDeliveries}`;
     elScore.textContent = String(state.score);
     elLives.textContent = String(state.lives);
+    if (btnMute) {
+      btnMute.textContent = state.muted ? 'Audio: Off' : 'Audio: On';
+    }
   }
 
   function setOverlay(title, subtitle, buttons) {
@@ -30,6 +43,7 @@ export function createInterfaceSystem({ onStartLevel, onResume, onRestart, onMen
       btn.type = 'button';
       btn.textContent = btnCfg.label;
       if (btnCfg.secondary) btn.classList.add('secondary');
+      if (btnCfg.disabled) btn.disabled = true;
       btn.addEventListener('click', btnCfg.onClick);
       overlayActions.appendChild(btn);
     }
@@ -46,41 +60,72 @@ export function createInterfaceSystem({ onStartLevel, onResume, onRestart, onMen
 
     switch (state.current) {
       case GAME_STATES.MENU:
-        setOverlay('G0084 — 2D-Train Network', 'Manage switches and route trains safely.', [
-          { label: 'Start Level 1', onClick: () => onStartLevel(1) },
-          ...(state.unlockedLevel >= 2
-            ? [{ label: 'Start Level 2', onClick: () => onStartLevel(2), secondary: true }]
-            : []),
+        setOverlay('G0084 — 2D-Train Network', 'Railway Dispatch & Routing Simulation', [
+          { label: 'PLAY', onClick: () => onStartLevel(state.currentLevel || 1) },
+          { label: 'LEVEL SELECT', onClick: onLevelSelect, secondary: true },
+          { label: 'HOW TO PLAY', onClick: onHowToPlay, secondary: true },
+          {
+            label: state.muted ? 'SOUND: OFF' : 'SOUND: ON',
+            onClick: onToggleSound,
+            secondary: true,
+          },
         ]);
         break;
+
+      case GAME_STATES.LEVEL_SELECT: {
+        const l1 = GAME_CONFIG.levels[1];
+        const l2 = GAME_CONFIG.levels[2];
+        const l2Unlocked = state.unlockedLevel >= 2;
+        setOverlay('Level Select', 'Choose a dispatch sector:', [
+          { label: `Level 1: ${l1.name}`, onClick: () => onStartLevel(1) },
+          {
+            label: l2Unlocked ? `Level 2: ${l2.name}` : `Level 2: ${l2.name} (Locked)`,
+            onClick: () => onStartLevel(2),
+            secondary: !l2Unlocked,
+            disabled: !l2Unlocked,
+          },
+          { label: 'Back to Menu', onClick: onMenu, secondary: true },
+        ]);
+        break;
+      }
+
+      case GAME_STATES.HOW_TO_PLAY:
+        setOverlay(
+          'How To Play',
+          'Click junctions to switch tracks. Route each train to its matching station (A, B, or C) and prevent collisions.',
+          [{ label: 'Back to Menu', onClick: onMenu }]
+        );
+        break;
+
       case GAME_STATES.PAUSED:
         setOverlay('Paused', 'Simulation is paused.', [
           { label: 'Resume', onClick: onResume },
-          { label: 'Main Menu', onClick: onMenu, secondary: true },
+          { label: 'Restart Level', onClick: onRestart, secondary: true },
+          { label: 'Return to Menu', onClick: onMenu, secondary: true },
         ]);
         break;
+
       case GAME_STATES.LEVEL_COMPLETE:
-        setOverlay(
-          `Level ${state.currentLevel} Complete`,
-          `Score: ${state.score}`,
-          [
-            { label: 'Next Level', onClick: () => onStartLevel(state.currentLevel + 1) },
-            { label: 'Main Menu', onClick: onMenu, secondary: true },
-          ]
-        );
+        setOverlay(`Level ${state.currentLevel} Complete`, `Score: ${state.score}`, [
+          { label: 'Next Level', onClick: () => onStartLevel(state.currentLevel + 1) },
+          { label: 'Return to Menu', onClick: onMenu, secondary: true },
+        ]);
         break;
+
       case GAME_STATES.GAME_OVER:
         setOverlay('Game Over', state.lastReason || 'Network incident occurred.', [
           { label: 'Retry Level', onClick: onRestart },
-          { label: 'Main Menu', onClick: onMenu, secondary: true },
+          { label: 'Return to Menu', onClick: onMenu, secondary: true },
         ]);
         break;
+
       case GAME_STATES.VICTORY:
         setOverlay('Victory!', `All levels cleared. Final Score: ${state.score}`, [
           { label: 'Play Again', onClick: () => onStartLevel(1) },
-          { label: 'Main Menu', onClick: onMenu, secondary: true },
+          { label: 'Return to Menu', onClick: onMenu, secondary: true },
         ]);
         break;
+
       case GAME_STATES.PLAYING:
       default:
         hideOverlay();

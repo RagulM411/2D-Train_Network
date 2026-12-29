@@ -207,3 +207,9 @@ body {
   border-color: var(--accent);
   box-shadow: none;
 }
+
+.overlay-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
