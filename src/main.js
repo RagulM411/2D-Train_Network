@@ -1,0 +1,140 @@
+import { GAME_CONFIG } from './config/gameConfig.js';
+import { GAME_STATES, createGameState } from './engine/gameState.js';
+import { createGameLoop } from './engine/gameLoop.js';
+import { createRailwayGeometry } from './world/railwayGeometry.js';
+import { createJunctionSystem } from './world/junctions.js';
+import { createRoutingSystem } from './world/routing.js';
+import { createTrainSystem } from './world/trains.js';
+import { createCollisionSystem } from './world/collisions.js';
+import { createSchedulingSystem } from './world/scheduling.js';
+import { createScoringSystem } from './systems/scoring.js';
+import { createAudioSystem } from './systems/audio.js';
+import { createInterfaceSystem } from './ui/interface.js';
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+const gameState = createGameState();
+const geometry = createRailwayGeometry();
+const junctions = createJunctionSystem();
+const routing = createRoutingSystem({ geometry, junctions });
+const trains = createTrainSystem({ geometry, routing });
+const collisions = createCollisionSystem();
+const scheduling = createSchedulingSystem();
+const scoring = createScoringSystem(gameState);
+const audio = createAudioSystem();
+
+const ui = createInterfaceSystem({
+  onStartLevel: startLevel,
+  onResume: () => {
+    gameState.transition(GAME_STATES.PLAYING);
+    ui.syncState(gameState.state);
+  },
+  onRestart: () => startLevel(gameState.state.currentLevel),
+  onMenu: () => {
+    gameState.transition(GAME_STATES.MENU);
+    ui.syncState(gameState.state);
+  },
+});
+
+function startLevel(levelId) {
+  gameState.resetLevel(levelId);
+  trains.clear();
+  scheduling.reset();
+  if (gameState.state.current !== GAME_STATES.PLAYING) {
+    gameState.transition(GAME_STATES.PLAYING);
+  }
+  ui.syncState(gameState.state);
+}
+
+function update(dt) {
+  if (gameState.state.current !== GAME_STATES.PLAYING) return;
+
+  const levelCfg = GAME_CONFIG.levels[gameState.state.currentLevel];
+
+  scheduling.update(dt, {
+    levelConfig: levelCfg,
+    activeTrainCount: trains.getTrains().length,
+    onSpawn: () => {
+      const portals = geometry.getEntryPortals();
+      if (!portals.length) return;
+      const portal = portals[0];
+      const dest =
+        levelCfg.destinations[Math.floor(Math.random() * levelCfg.destinations.length)];
+      trains.spawnTrain({
+        segmentId: portal.segmentId,
+        destinationId: dest,
+        speed: levelCfg.trainSpeed,
+      });
+    },
+  });
+
+  trains.update(dt, {
+    onArrival: (_train, result) => {
+      if (result.correct) {
+        scoring.recordCorrectDelivery(true);
+        audio.playArrival();
+        if (scoring.isLevelQuotaMet()) {
+          if (gameState.state.currentLevel >= 2) {
+            gameState.transition(GAME_STATES.LEVEL_COMPLETE);
+            gameState.transition(GAME_STATES.VICTORY);
+          } else {
+            gameState.state.unlockedLevel = Math.max(gameState.state.unlockedLevel, 2);
+            gameState.transition(GAME_STATES.LEVEL_COMPLETE);
+          }
+        }
+      } else {
+        scoring.recordWrongDestination();
+        audio.playAlert();
+        if (gameState.state.lives <= 0) {
+          gameState.state.lastReason = 'Wrong destination arrival.';
+          gameState.transition(GAME_STATES.GAME_OVER);
+        }
+      }
+      ui.syncState(gameState.state);
+    },
+  });
+
+  const hits = collisions.detectCollisions(trains.getTrains());
+  if (hits.length > 0) {
+    audio.playAlert();
+    gameState.state.lastReason = 'Train collision detected.';
+    gameState.transition(GAME_STATES.GAME_OVER);
+    ui.syncState(gameState.state);
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  geometry.render(ctx);
+  junctions.render(ctx);
+  trains.render(ctx);
+}
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (gameState.state.current === GAME_STATES.PLAYING) {
+    gameState.transition(GAME_STATES.PAUSED);
+    ui.syncState(gameState.state);
+  } else if (gameState.state.current === GAME_STATES.PAUSED) {
+    gameState.transition(GAME_STATES.PLAYING);
+    ui.syncState(gameState.state);
+  }
+});
+
+document.getElementById('btn-mute').addEventListener('click', (e) => {
+  const nextMuted = !audio.isMuted();
+  audio.setMuted(nextMuted);
+  gameState.state.muted = nextMuted;
+  e.currentTarget.textContent = nextMuted ? 'Audio: Off' : 'Audio: On';
+});
+
+// Boot sequence
+gameState.transition(GAME_STATES.MENU);
+ui.syncState(gameState.state);
+
+const loop = createGameLoop({
+  targetFps: GAME_CONFIG.viewport.targetFps,
+  onUpdate: update,
+  onRender: render,
+});
+loop.start();

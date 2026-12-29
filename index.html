@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0084 — 2D-Train Network</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <header id="hud-bar" aria-label="Game HUD">
+      <div class="hud-group">
+        <span class="hud-badge" id="hud-game-id">G0084</span>
+        <span class="hud-item">Level: <strong id="hud-level">1</strong></span>
+        <span class="hud-item">Deliveries: <strong id="hud-deliveries">0 / 5</strong></span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-item">Score: <strong id="hud-score">0</strong></span>
+        <span class="hud-item">Lives: <strong id="hud-lives">1</strong></span>
+        <button id="btn-pause" class="hud-btn" type="button">Pause</button>
+        <button id="btn-mute" class="hud-btn" type="button">Audio: On</button>
+      </div>
+    </header>
+
+    <main id="stage-container">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+      <div id="ui-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+        <div class="overlay-card">
+          <h1 id="overlay-title">G0084 — 2D-Train Network</h1>
+          <p id="overlay-subtitle">Railway Dispatch &amp; Routing Simulation</p>
+          <div id="overlay-actions" class="overlay-actions"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
