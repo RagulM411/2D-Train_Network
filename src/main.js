@@ -144,7 +144,20 @@ function render() {
   trains.render(ctx);
 }
 
-canvas.addEventListener('click', (e) => {
+function attemptToggleJunction(junctionId) {
+  const result = junctions.toggleJunction(
+    junctionId,
+    GAME_CONFIG.gameplay.switchLockWhileOccupied
+  );
+  if (result.ok) {
+    audio.playSwitch();
+  } else {
+    audio.playAlert();
+  }
+}
+
+// Unified mouse & touch interaction
+canvas.addEventListener('pointerdown', (e) => {
   if (gameState.state.current !== GAME_STATES.PLAYING) return;
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
@@ -153,8 +166,26 @@ canvas.addEventListener('click', (e) => {
   const y = (e.clientY - rect.top) * scaleY;
 
   const hit = junctions.findJunctionAt(x, y);
-  if (hit && junctions.toggleJunction(hit.id, GAME_CONFIG.gameplay.switchLockWhileOccupied)) {
-    audio.playSwitch();
+  if (hit) {
+    attemptToggleJunction(hit.id);
+  }
+});
+
+// Keyboard routing controls (Tab to select junction, Space/Enter or 1-9 to toggle)
+window.addEventListener('keydown', (e) => {
+  if (gameState.state.current !== GAME_STATES.PLAYING) return;
+
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    junctions.cycleSelectedJunction();
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    const selected = junctions.getSelectedJunction();
+    if (selected) attemptToggleJunction(selected.id);
+  } else if (/^[1-9]$/.test(e.key)) {
+    const idx = Number(e.key) - 1;
+    const list = junctions.getJunctions();
+    if (list[idx]) attemptToggleJunction(list[idx].id);
   }
 });
 
