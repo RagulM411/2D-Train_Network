@@ -1,5 +1,7 @@
+import { THEME } from '../config/theme.js';
+
 /**
- * Junction & switch management with occupancy locking.
+ * Junction & switch management with occupancy locking and lit indicators.
  */
 export function createJunctionSystem() {
   let junctions = [];
@@ -35,13 +37,25 @@ export function createJunctionSystem() {
   function render(ctx) {
     ctx.save();
     for (const j of junctions) {
+      const color = j.occupied ? THEME.junction.occupied : THEME.junction.idle;
+
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(j.x, j.y, 12, 0, Math.PI * 2);
-      ctx.fillStyle = j.occupied ? '#f59e0b' : '#38bdf8';
+      ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#0f172a';
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = THEME.junction.ring;
       ctx.stroke();
+
+      ctx.fillStyle = THEME.junction.ring;
+      ctx.font = `700 10px ${THEME.typography.mono}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(j.activeIndex + 1), j.x, j.y);
     }
     ctx.restore();
   }

@@ -1,5 +1,7 @@
+import { THEME } from '../config/theme.js';
+
 /**
- * Train entity manager: spawning, movement, and Canvas 2D rendering.
+ * Train entity manager: spawning, movement, and distinctive Canvas 2D rendering.
  */
 export function createTrainSystem({ geometry, routing }) {
   let trains = [];
@@ -16,11 +18,12 @@ export function createTrainSystem({ geometry, routing }) {
       segmentId,
       destinationId,
       speed,
-      color: color || '#e2e8f0',
+      color: color || THEME.station.colors[destinationId] || THEME.train.body,
       progress: 0,
       state: 'MOVING',
       x: 0,
       y: 0,
+      angle: 0,
     });
   }
 
@@ -63,6 +66,10 @@ export function createTrainSystem({ geometry, routing }) {
         const pos = geometry.getPointOnSegment(activeSeg, train.progress);
         train.x = pos.x;
         train.y = pos.y;
+        train.angle = Math.atan2(
+          activeSeg.end.y - activeSeg.start.y,
+          activeSeg.end.x - activeSeg.start.x
+        );
       }
 
       remaining.push(train);
@@ -74,13 +81,39 @@ export function createTrainSystem({ geometry, routing }) {
   function render(ctx) {
     ctx.save();
     for (const train of trains) {
+      ctx.save();
+      ctx.translate(train.x, train.y);
+      ctx.rotate(train.angle);
+
+      // Headlight beam
+      ctx.fillStyle = THEME.train.headlight;
+      ctx.beginPath();
+      ctx.moveTo(14, -4);
+      ctx.lineTo(36, -11);
+      ctx.lineTo(36, 11);
+      ctx.lineTo(14, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Locomotive chassis
       ctx.fillStyle = train.color;
-      ctx.fillRect(train.x - 12, train.y - 8, 24, 16);
-      ctx.fillStyle = '#081018';
-      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.strokeStyle = THEME.train.border;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-15, -9, 30, 18);
+      ctx.strokeRect(-15, -9, 30, 18);
+
+      // Cab windshield
+      ctx.fillStyle = THEME.train.cab;
+      ctx.fillRect(5, -6, 6, 12);
+
+      ctx.restore();
+
+      // Upright destination badge
+      ctx.fillStyle = THEME.train.border;
+      ctx.font = `700 10px ${THEME.typography.mono}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(train.destinationId, train.x, train.y);
+      ctx.fillText(train.destinationId, train.x - 3, train.y);
     }
     ctx.restore();
   }
