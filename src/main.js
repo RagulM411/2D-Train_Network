@@ -86,6 +86,7 @@ function startLevel(levelId) {
 function update(dt) {
   if (gameState.state.current !== GAME_STATES.PLAYING) return;
 
+  gameState.state.elapsedTimeSec += dt;
   const levelCfg = GAME_CONFIG.levels[gameState.state.currentLevel];
 
   scheduling.update(dt, {
@@ -138,10 +139,13 @@ function update(dt) {
   const hits = collisions.detectCollisions(activeTrains);
   if (hits.length > 0) {
     gameState.state.collisions += hits.length;
+    gameState.state.alertMessage = 'COLLISION DETECTED!';
     audio.playAlert();
     gameState.state.lastReason = 'Train collision detected.';
     gameState.transition(GAME_STATES.GAME_OVER);
     ui.syncState(gameState.state);
+  } else {
+    ui.updateHud(gameState.state, activeTrains.length);
   }
 }
 

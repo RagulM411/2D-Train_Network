@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>G0084 — 2D-Train Network</title>
+  <title>G0084 — RAIL CONTROL | 2D-Train Network</title>
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
@@ -11,14 +11,17 @@
     <header id="hud-bar" aria-label="Game HUD">
       <div class="hud-group">
         <span class="hud-badge" id="hud-game-id">G0084</span>
-        <span class="hud-item">Level: <strong id="hud-level">1</strong></span>
-        <span class="hud-item">Deliveries: <strong id="hud-deliveries">0 / 5</strong></span>
+        <span class="hud-title">RAIL CONTROL</span>
+        <span class="hud-item">LEVEL <strong id="hud-level">1</strong></span>
+        <span class="hud-item">SCORE <strong id="hud-score">0</strong></span>
+        <span class="hud-item">TIME <strong id="hud-time">00:00</strong></span>
+        <span class="hud-item">DESTINATIONS <strong id="hud-destinations">3</strong></span>
+        <span class="hud-item">DELIVERED <strong id="hud-deliveries">0 / 5</strong></span>
+        <span class="hud-item">COLLISIONS <strong id="hud-collisions">0</strong></span>
       </div>
       <div class="hud-group">
-        <span class="hud-item">Score: <strong id="hud-score">0</strong></span>
-        <span class="hud-item">Lives: <strong id="hud-lives">1</strong></span>
         <button id="btn-pause" class="hud-btn" type="button">Pause</button>
-        <button id="btn-mute" class="hud-btn" type="button">Audio: On</button>
+        <button id="btn-mute" class="hud-btn" type="button">Sound: On</button>
       </div>
     </header>
 
@@ -37,6 +40,33 @@
         </div>
       </div>
     </main>
+
+    <section id="info-panels" aria-label="Operational Information Panels">
+      <div class="info-card">
+        <span class="info-label">MISSION</span>
+        <p id="panel-mission" class="info-value">Level 1: Deliver 5 trains safely.</p>
+      </div>
+      <div class="info-card">
+        <span class="info-label">DESTINATIONS</span>
+        <div id="panel-destinations" class="info-badges">
+          <span class="dest-pill" style="--pill-color: #38bdf8;">NORTHGATE</span>
+          <span class="dest-pill" style="--pill-color: #facc15;">CENTRAL</span>
+          <span class="dest-pill" style="--pill-color: #a855f7;">HARBOUR</span>
+        </div>
+      </div>
+      <div class="info-card">
+        <span class="info-label">NETWORK STATUS</span>
+        <p id="panel-network" class="info-value">NOMINAL — 0 active trains</p>
+      </div>
+      <div class="info-card">
+        <span class="info-label">TIP</span>
+        <p id="panel-tip" class="info-value">Click junction rings or press 1-9 / Space to switch tracks.</p>
+      </div>
+      <div class="info-card info-card--alert">
+        <span class="info-label">ALERTS</span>
+        <p id="panel-alerts" class="info-value">All tracks clear.</p>
+      </div>
+    </section>
   </div>
 
   <script type="module" src="./src/main.js"></script>

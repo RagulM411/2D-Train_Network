@@ -16,7 +16,12 @@ export function createInterfaceSystem({
   const elLevel = document.getElementById('hud-level');
   const elDeliveries = document.getElementById('hud-deliveries');
   const elScore = document.getElementById('hud-score');
-  const elLives = document.getElementById('hud-lives');
+  const elTime = document.getElementById('hud-time');
+  const elDestinations = document.getElementById('hud-destinations');
+  const elCollisions = document.getElementById('hud-collisions');
+  const elPanelMission = document.getElementById('panel-mission');
+  const elPanelNetwork = document.getElementById('panel-network');
+  const elPanelAlerts = document.getElementById('panel-alerts');
   const elIncomingList = document.getElementById('incoming-list');
   const btnMute = document.getElementById('btn-mute');
   const overlay = document.getElementById('ui-overlay');
@@ -24,13 +29,32 @@ export function createInterfaceSystem({
   const overlaySubtitle = document.getElementById('overlay-subtitle');
   const overlayActions = document.getElementById('overlay-actions');
 
-  function updateHud(state) {
+  function formatTime(totalSec) {
+    const mins = Math.floor(totalSec / 60);
+    const secs = Math.floor(totalSec % 60);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function updateHud(state, activeTrainCount = 0) {
+    const levelCfg = GAME_CONFIG.levels[state.currentLevel] || GAME_CONFIG.levels[1];
     elLevel.textContent = String(state.currentLevel);
     elDeliveries.textContent = `${state.deliveries} / ${state.targetDeliveries}`;
     elScore.textContent = String(state.score);
-    elLives.textContent = String(state.lives);
+    if (elTime) elTime.textContent = formatTime(state.elapsedTimeSec || 0);
+    if (elDestinations) elDestinations.textContent = String(levelCfg.destinations.length);
+    if (elCollisions) elCollisions.textContent = String(state.collisions || 0);
+    if (elPanelMission) {
+      elPanelMission.textContent = `Level ${levelCfg.id} (${levelCfg.name}): Deliver ${levelCfg.targetDeliveries} trains.`;
+    }
+    if (elPanelNetwork) {
+      const status = activeTrainCount >= levelCfg.maxConcurrentTrains ? 'HIGH TRAFFIC' : 'NOMINAL';
+      elPanelNetwork.textContent = `${status} — ${activeTrainCount} active train(s)`;
+    }
+    if (elPanelAlerts) {
+      elPanelAlerts.textContent = state.alertMessage || 'All tracks clear.';
+    }
     if (btnMute) {
-      btnMute.textContent = state.muted ? 'Audio: Off' : 'Audio: On';
+      btnMute.textContent = state.muted ? 'Sound: Off' : 'Sound: On';
     }
   }
 
