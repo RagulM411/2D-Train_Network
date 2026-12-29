@@ -1,8 +1,15 @@
 import { THEME } from '../config/theme.js';
 
+function lerpAngle(current, target, factor) {
+  let diff = target - current;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * Math.min(1, factor);
+}
+
 /**
- * Train entity manager: spawning, continuous geometry-locked movement,
- * unique identities, and direction-aware Canvas 2D rendering.
+ * Train movement engine: path-based distance calculation, acceleration/deceleration,
+ * smooth directional transitions, and station arrival/stopping.
  */
 export function createTrainSystem({ geometry, routing }) {
   let trains = [];
@@ -13,14 +20,24 @@ export function createTrainSystem({ geometry, routing }) {
     nextId = 1;
   }
 
-  function syncTransform(train, segment) {
+  function syncTransform(train, segment, dt = 0, immediate = false) {
     const pos = geometry.getPointOnSegment(segment, train.progress);
+    const targetAngle = geometry.getTangentOnSegment(segment, train.progress);
     train.x = pos.x;
     train.y = pos.y;
-    train.angle = geometry.getTangentOnSegment(segment, train.progress);
+    train.angle = immediate
+      ? targetAngle
+      : lerpAngle(train.angle, targetAngle, dt * 12);
   }
 
-  function spawnTrain({ segmentId, destinationId, speed, color }) {
+  function spawnTrain({
+    segmentId,
+    destinationId,
+    speed,
+    acceleration = 140,
+    deceleration = 200,
+    color,
+  }) {
     const segment = geometry.getSegmentById(segmentId);
     if (!segment) return;
 
@@ -28,15 +45,19 @@ export function createTrainSystem({ geometry, routing }) {
       id: `T${nextId++}`,
       segmentId,
       destinationId,
-      speed,
+      speed: 0,
+      targetSpeed: speed,
+      acceleration,
+      deceleration,
       color: color || THEME.station.colors[destinationId] || THEME.train.body,
       progress: 0,
       state: 'MOVING',
+      dwellTimer: 0,
       x: 0,
       y: 0,
       angle: 0,
     };
-    syncTransform(train, segment);
+    syncTransform(train, segment, 0, true);
     trains.push(train);
   }
 
@@ -44,16 +65,30 @@ export function createTrainSystem({ geometry, routing }) {
     const remaining = [];
 
     for (const train of trains) {
-      if (train.state !== 'MOVING') {
+      let segment = geometry.getSegmentById(train.segmentId);
+      if (!segment) continue;
+
+      if (train.state === 'STOPPED') {
+        train.dwellTimer -= dt;
+        if (train.dwellTimer <= 0) {
+          const result = routing.evaluateArrival(train, segment.stationId);
+          onArrival?.(train, result);
+          continue;
+        }
         remaining.push(train);
         continue;
       }
 
-      let segment = geometry.getSegmentById(train.segmentId);
-      if (!segment) continue;
+      // Smooth acceleration or station-approach deceleration
+      const approachingStation = Boolean(segment.stationId) && train.progress > 0.65;
+      if (approachingStation) {
+        train.speed = Math.max(25, train.speed - train.deceleration * dt);
+      } else if (train.speed < train.targetSpeed) {
+        train.speed = Math.min(train.targetSpeed, train.speed + train.acceleration * dt);
+      }
 
       let distanceToTravel = train.speed * dt;
-      let arrived = false;
+      let completed = false;
 
       while (distanceToTravel > 0) {
         const segLen = geometry.getSegmentLength(segment);
@@ -66,16 +101,19 @@ export function createTrainSystem({ geometry, routing }) {
           distanceToTravel -= remainingOnSeg;
 
           if (segment.stationId) {
-            const result = routing.evaluateArrival(train, segment.stationId);
-            onArrival?.(train, result);
-            arrived = true;
+            train.progress = 1;
+            train.speed = 0;
+            train.state = 'STOPPED';
+            train.dwellTimer = 0.35;
+            syncTransform(train, segment, dt);
+            completed = true;
             break;
           }
 
           const nextSegId = routing.resolveNextSegment(segment);
           const nextSeg = nextSegId ? geometry.getSegmentById(nextSegId) : null;
           if (!nextSeg) {
-            arrived = true;
+            completed = true;
             break;
           }
 
@@ -85,9 +123,13 @@ export function createTrainSystem({ geometry, routing }) {
         }
       }
 
-      if (arrived) continue;
+      if (train.state === 'STOPPED') {
+        remaining.push(train);
+        continue;
+      }
+      if (completed) continue;
 
-      syncTransform(train, segment);
+      syncTransform(train, segment, dt);
       remaining.push(train);
     }
 
