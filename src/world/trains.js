@@ -152,26 +152,42 @@ export function createTrainSystem({ geometry, routing }) {
       ctx.translate(train.x, train.y);
       ctx.rotate(train.angle);
 
-      // Headlight beam
-      ctx.fillStyle = THEME.train.headlight;
+      // Volumetric headlight cone
+      const grad = ctx.createLinearGradient(16, 0, 56, 0);
+      grad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+      grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(16, -4);
-      ctx.lineTo(38, -11);
-      ctx.lineTo(38, 11);
+      ctx.lineTo(56, -15);
+      ctx.lineTo(56, 15);
       ctx.lineTo(16, 4);
       ctx.closePath();
       ctx.fill();
 
-      // Rear car / tender
-      ctx.fillStyle = '#334155';
+      // Passenger/freight coach 2
+      ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = THEME.train.border;
       ctx.lineWidth = 1.5;
-      ctx.fillRect(-28, -7, 11, 14);
-      ctx.strokeRect(-28, -7, 11, 14);
+      ctx.fillRect(-46, -7, 15, 14);
+      ctx.strokeRect(-46, -7, 15, 14);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-43, -4, 3, 8);
+      ctx.fillRect(-37, -4, 3, 8);
 
       // Coupler
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-17, -2, 3, 4);
+      ctx.fillRect(-31, -2, 3, 4);
+
+      // Coach 1
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = THEME.train.border;
+      ctx.fillRect(-28, -7, 12, 14);
+      ctx.strokeRect(-28, -7, 12, 14);
+
+      // Coupler
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-16, -2, 2, 4);
 
       // Locomotive chassis
       ctx.fillStyle = train.color;
@@ -180,9 +196,18 @@ export function createTrainSystem({ geometry, routing }) {
       ctx.fillRect(-14, -9, 30, 18);
       ctx.strokeRect(-14, -9, 30, 18);
 
+      // Roof detail
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.fillRect(-10, -5, 14, 10);
+
       // Cab windshield
-      ctx.fillStyle = THEME.train.cab;
-      ctx.fillRect(6, -6, 6, 12);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(7, -6, 6, 12);
+
+      // Tail light
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-47, -5, 2, 3);
+      ctx.fillRect(-47, 2, 2, 3);
 
       ctx.restore();
 

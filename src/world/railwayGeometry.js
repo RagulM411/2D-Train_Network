@@ -160,24 +160,47 @@ export function createRailwayGeometry() {
     }
   }
 
+  function renderParallelRails(ctx, seg, offset, color, width) {
+    const steps = seg.control ? 24 : 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pt = getPointOnSegment(seg, t);
+      const normalAngle = getTangentOnSegment(seg, t) + Math.PI / 2;
+      const px = pt.x + Math.cos(normalAngle) * offset;
+      const py = pt.y + Math.sin(normalAngle) * offset;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
   function render(ctx) {
     ctx.save();
     renderGrid(ctx, ctx.canvas.width, ctx.canvas.height);
     ctx.lineCap = 'round';
 
+    // Wide gravel ballast bed
+    ctx.strokeStyle = '#131b26';
+    ctx.lineWidth = 24;
+    for (const seg of segments) traceSegment(ctx, seg);
+
     ctx.strokeStyle = THEME.track.ballast;
     ctx.lineWidth = 18;
     for (const seg of segments) traceSegment(ctx, seg);
 
+    // Sleepers / ties
     for (const seg of segments) renderSleepers(ctx, seg);
 
-    ctx.strokeStyle = THEME.track.rail;
-    ctx.lineWidth = 5;
-    for (const seg of segments) traceSegment(ctx, seg);
-
-    ctx.strokeStyle = THEME.track.railHighlight;
-    ctx.lineWidth = 1.5;
-    for (const seg of segments) traceSegment(ctx, seg);
+    // Dual parallel steel rails
+    for (const seg of segments) {
+      renderParallelRails(ctx, seg, -5, '#64748b', 2.5);
+      renderParallelRails(ctx, seg, 5, '#64748b', 2.5);
+      renderParallelRails(ctx, seg, -5, '#cbd5e1', 1);
+      renderParallelRails(ctx, seg, 5, '#cbd5e1', 1);
+    }
 
     // Intersections
     for (const ix of intersections) {
