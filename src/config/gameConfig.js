@@ -21,7 +21,7 @@ export const GAME_CONFIG = {
       trainSpeed: 90,
       spawnIntervalMs: 4500,
       maxConcurrentTrains: 3,
-      destinations: ['NORTHGATE', 'CENTRAL'],
+      destinations: ['NORTHGATE', 'CENTRAL', 'HARBOUR'],
     },
     2: {
       id: 2,

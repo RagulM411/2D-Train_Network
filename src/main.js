@@ -128,7 +128,12 @@ function update(dt) {
     },
   });
 
-  const hits = collisions.detectCollisions(trains.getTrains());
+  const activeTrains = trains.getTrains();
+  for (const j of junctions.getJunctions()) {
+    j.occupied = activeTrains.some((t) => Math.hypot(t.x - j.x, t.y - j.y) < 32);
+  }
+
+  const hits = collisions.detectCollisions(activeTrains);
   if (hits.length > 0) {
     audio.playAlert();
     gameState.state.lastReason = 'Train collision detected.';
