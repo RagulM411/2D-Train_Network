@@ -104,6 +104,7 @@ function update(dt) {
   ui.updateIncoming(scheduling.getUpcoming(), THEME.station.colors);
 
   trains.update(dt, {
+    shouldHold: (train, allTrains) => collisions.isCongestedAhead(train, allTrains),
     onArrival: (_train, result) => {
       if (result.correct) {
         scoring.recordCorrectDelivery(true);
@@ -136,6 +137,7 @@ function update(dt) {
 
   const hits = collisions.detectCollisions(activeTrains);
   if (hits.length > 0) {
+    gameState.state.collisions += hits.length;
     audio.playAlert();
     gameState.state.lastReason = 'Train collision detected.';
     gameState.transition(GAME_STATES.GAME_OVER);

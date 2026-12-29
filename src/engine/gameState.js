@@ -35,6 +35,7 @@ export function createGameState() {
     score: 0,
     lives: GAME_CONFIG.gameplay.maxLives,
     deliveries: 0,
+    collisions: 0,
     targetDeliveries: GAME_CONFIG.levels[1].targetDeliveries,
     muted: false,
     lastReason: '',
