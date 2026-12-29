@@ -1,8 +1,8 @@
 import { THEME } from '../config/theme.js';
 
 /**
- * Railway geometry: straight & curved (quadratic Bezier) tracks,
- * stations, intersections, and continuous network validation.
+ * Realistic 2.5D railway environment: grass terrain, water/bridge, trees,
+ * warehouses, dual-rail tracks with sleepers/ballast, and detailed stations.
  */
 export function createRailwayGeometry() {
   let segments = [];
@@ -24,6 +24,10 @@ export function createRailwayGeometry() {
 
   function getStationById(id) {
     return stations.find((st) => st.id === id) || null;
+  }
+
+  function findStationAt(x, y, hitRadius = 48) {
+    return stations.find((st) => Math.hypot(st.x - x, st.y - y) <= hitRadius) || null;
   }
 
   function getPointOnSegment(segment, progress) {
@@ -117,41 +121,99 @@ export function createRailwayGeometry() {
     ctx.stroke();
   }
 
-  function renderGrid(ctx, width, height) {
-    const step = THEME.canvas.gridSize;
-    ctx.fillStyle = THEME.canvas.bg;
+  function renderEnvironment(ctx, width, height) {
+    // Natural grass green terrain
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#182c1f');
+    bgGrad.addColorStop(1, '#112016');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
+    // Subtle operational grid overlay
+    const step = 40;
     ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
     for (let x = 0; x <= width; x += step) {
-      ctx.strokeStyle = x % (step * 4) === 0 ? THEME.canvas.gridMajor : THEME.canvas.gridMinor;
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
     for (let y = 0; y <= height; y += step) {
-      ctx.strokeStyle = y % (step * 4) === 0 ? THEME.canvas.gridMajor : THEME.canvas.gridMinor;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    // River / water body
+    ctx.fillStyle = '#0f293a';
+    ctx.beginPath();
+    ctx.moveTo(310, 0);
+    ctx.quadraticCurveTo(360, 260, 290, 480);
+    ctx.quadraticCurveTo(250, 620, 320, height);
+    ctx.lineTo(375, height);
+    ctx.quadraticCurveTo(305, 620, 345, 480);
+    ctx.quadraticCurveTo(415, 260, 365, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Roadway with dashed center line
+    ctx.fillStyle = '#2b303a';
+    ctx.fillRect(620, 0, 34, height);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([10, 10]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(637, 0);
+    ctx.lineTo(637, height);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Industrial warehouse & maintenance shed
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(148, 128, 110, 64);
+    ctx.fillStyle = '#3b4252';
+    ctx.fillRect(140, 120, 110, 64);
+    ctx.fillStyle = '#4c566a';
+    ctx.fillRect(146, 126, 98, 20);
+
+    // Landscaped trees with shadows
+    const trees = [
+      [120, 580], [175, 610], [230, 570], [490, 110], [540, 90],
+      [740, 620], [800, 640], [960, 95], [1020, 640],
+    ];
+    for (const [tx, ty] of trees) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.arc(tx + 4, ty + 5, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#264d33';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#346945';
+      ctx.beginPath();
+      ctx.arc(tx - 3, ty - 3, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function renderSleepers(ctx, seg) {
     const len = getSegmentLength(seg);
-    const spacing = 16;
+    const spacing = 14;
     const count = Math.floor(len / spacing);
 
-    ctx.strokeStyle = THEME.track.sleeper;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#3a2e25';
+    ctx.lineWidth = 4;
     for (let i = 1; i < count; i++) {
       const t = i / count;
       const pt = getPointOnSegment(seg, t);
       const angle = getTangentOnSegment(seg, t) + Math.PI / 2;
-      const nx = Math.cos(angle) * 8;
-      const ny = Math.sin(angle) * 8;
+      const nx = Math.cos(angle) * 9;
+      const ny = Math.sin(angle) * 9;
 
       ctx.beginPath();
       ctx.moveTo(pt.x - nx, pt.y - ny);
@@ -179,16 +241,16 @@ export function createRailwayGeometry() {
 
   function render(ctx) {
     ctx.save();
-    renderGrid(ctx, ctx.canvas.width, ctx.canvas.height);
+    renderEnvironment(ctx, ctx.canvas.width, ctx.canvas.height);
     ctx.lineCap = 'round';
 
-    // Wide gravel ballast bed
-    ctx.strokeStyle = '#131b26';
-    ctx.lineWidth = 24;
+    // Gravel ballast foundation
+    ctx.strokeStyle = '#262b33';
+    ctx.lineWidth = 26;
     for (const seg of segments) traceSegment(ctx, seg);
 
-    ctx.strokeStyle = THEME.track.ballast;
-    ctx.lineWidth = 18;
+    ctx.strokeStyle = '#353c47';
+    ctx.lineWidth = 20;
     for (const seg of segments) traceSegment(ctx, seg);
 
     // Sleepers / ties
@@ -196,40 +258,58 @@ export function createRailwayGeometry() {
 
     // Dual parallel steel rails
     for (const seg of segments) {
-      renderParallelRails(ctx, seg, -5, '#64748b', 2.5);
-      renderParallelRails(ctx, seg, 5, '#64748b', 2.5);
+      renderParallelRails(ctx, seg, -5, '#64748b', 2.8);
+      renderParallelRails(ctx, seg, 5, '#64748b', 2.8);
       renderParallelRails(ctx, seg, -5, '#cbd5e1', 1);
       renderParallelRails(ctx, seg, 5, '#cbd5e1', 1);
     }
 
     // Intersections
     for (const ix of intersections) {
-      ctx.strokeStyle = '#64748b';
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 2;
-      ctx.strokeRect(ix.x - 10, ix.y - 10, 20, 20);
+      ctx.strokeRect(ix.x - 11, ix.y - 11, 22, 22);
     }
 
-    // Stations
+    // Detailed static railway stations
     for (const st of stations) {
       const color = st.color || THEME.station.colors[st.id] || '#38bdf8';
-      ctx.fillStyle = THEME.station.padBg;
+
+      // Platform shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillRect(st.x - 42, st.y - 24, 92, 54);
+
+      // Concrete platform
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(st.x - 46, st.y - 28, 92, 54);
+
+      // Safety yellow platform edge
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(st.x - 46, st.y - 28, 92, 3);
+
+      // Platform canopy / roof
+      ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
-      ctx.fillRect(st.x - 22, st.y - 22, 44, 44);
-      ctx.strokeRect(st.x - 22, st.y - 22, 44, 44);
+      ctx.lineWidth = 2;
+      ctx.fillRect(st.x - 32, st.y - 18, 64, 34);
+      ctx.strokeRect(st.x - 32, st.y - 18, 64, 34);
 
+      // Station badge
       ctx.fillStyle = color;
-      ctx.fillRect(st.x - 14, st.y - 14, 28, 28);
+      ctx.fillRect(st.x - 14, st.y - 12, 28, 22);
 
-      ctx.fillStyle = THEME.station.text;
-      ctx.font = `700 14px ${THEME.typography.mono}`;
+      ctx.fillStyle = '#080c12';
+      ctx.font = `700 13px ${THEME.typography.mono}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(st.id[0], st.x, st.y);
+      ctx.fillText(st.id[0], st.x, st.y - 1);
 
+      // Station nameboard
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(st.x - 46, st.y + 28, 92, 16);
       ctx.fillStyle = color;
-      ctx.font = `700 11px ${THEME.typography.mono}`;
-      ctx.fillText(st.id, st.x, st.y + 34);
+      ctx.font = `700 10px ${THEME.typography.mono}`;
+      ctx.fillText(st.id, st.x, st.y + 36);
     }
 
     // Station arrival feedback ripples
@@ -237,7 +317,7 @@ export function createRailwayGeometry() {
     for (const ef of arrivalEffects) {
       ef.life = Math.max(0, ef.life - 0.04);
       ctx.beginPath();
-      ctx.arc(ef.x, ef.y, 24 + (1 - ef.life) * 26, 0, Math.PI * 2);
+      ctx.arc(ef.x, ef.y, 28 + (1 - ef.life) * 28, 0, Math.PI * 2);
       ctx.strokeStyle = ef.correct
         ? `rgba(74, 222, 128, ${ef.life})`
         : `rgba(248, 113, 113, ${ef.life})`;
@@ -260,6 +340,7 @@ export function createRailwayGeometry() {
     triggerArrivalEffect,
     getSegmentById,
     getStationById,
+    findStationAt,
     getPointOnSegment,
     getTangentOnSegment,
     getSegmentLength,

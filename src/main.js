@@ -206,6 +206,23 @@ canvas.addEventListener('pointerdown', (e) => {
   const hit = junctions.findJunctionAt(x, y);
   if (hit) {
     attemptToggleJunction(hit.id);
+    return;
+  }
+
+  const hitTrain = trains.findTrainAt(x, y);
+  if (hitTrain) {
+    gameState.state.alertMessage = `TRAIN ${hitTrain.id} (${hitTrain.category}) → ${hitTrain.destinationId} | ${Math.round(hitTrain.speed)} u/s`;
+    ui.updateHud(gameState.state, trains.getTrains().length);
+    return;
+  }
+
+  const hitStation = geometry.findStationAt(x, y);
+  if (hitStation) {
+    const incomingCount = scheduling
+      .getUpcoming()
+      .filter((u) => u.destinationId === hitStation.id).length;
+    gameState.state.alertMessage = `STATION ${hitStation.id} | Platform Ready | ${incomingCount} incoming`;
+    ui.updateHud(gameState.state, trains.getTrains().length);
   }
 });
 

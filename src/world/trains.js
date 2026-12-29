@@ -7,9 +7,17 @@ function lerpAngle(current, target, factor) {
   return current + diff * Math.min(1, factor);
 }
 
+const TRAIN_CATEGORIES = [
+  'Express Passenger',
+  'Regional Passenger',
+  'Heavy Freight',
+  'Electric Multiple Unit',
+  'High-Speed Passenger',
+];
+
 /**
- * Train movement engine: path-based distance calculation, acceleration/deceleration,
- * smooth directional transitions, and station arrival/stopping.
+ * Train movement engine: 5 train categories, path-based distance calculation,
+ * acceleration/deceleration, smooth directional transitions, and station stopping.
  */
 export function createTrainSystem({ geometry, routing }) {
   let trains = [];
@@ -18,6 +26,10 @@ export function createTrainSystem({ geometry, routing }) {
   function clear() {
     trains = [];
     nextId = 1;
+  }
+
+  function findTrainAt(x, y, hitRadius = 26) {
+    return trains.find((t) => Math.hypot(t.x - x, t.y - y) <= hitRadius) || null;
   }
 
   function syncTransform(train, segment, dt = 0, immediate = false) {
@@ -42,7 +54,8 @@ export function createTrainSystem({ geometry, routing }) {
     if (!segment) return;
 
     const train = {
-      id: `T${nextId++}`,
+      id: `T${nextId}`,
+      category: TRAIN_CATEGORIES[(nextId - 1) % TRAIN_CATEGORIES.length],
       segmentId,
       destinationId,
       speed: 0,
@@ -57,6 +70,7 @@ export function createTrainSystem({ geometry, routing }) {
       y: 0,
       angle: 0,
     };
+    nextId++;
     syncTransform(train, segment, 0, true);
     trains.push(train);
   }
@@ -228,6 +242,7 @@ export function createTrainSystem({ geometry, routing }) {
 
   return {
     clear,
+    findTrainAt,
     spawnTrain,
     update,
     render,
