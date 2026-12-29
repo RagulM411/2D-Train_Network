@@ -114,6 +114,8 @@ function update(dt) {
   ui.updateIncoming(scheduling.getUpcoming(), THEME.station.colors);
 
   trains.update(dt, {
+    speedMultiplier: gameState.state.speedMultiplier,
+    emergencyStop: gameState.state.emergencyStop,
     shouldHold: (train, allTrains) => collisions.isCongestedAhead(train, allTrains),
     onArrival: (_train, result) => {
       if (result.correct) {
@@ -207,8 +209,38 @@ window.addEventListener('keydown', (e) => {
     const idx = Number(e.key) - 1;
     const list = junctions.getJunctions();
     if (list[idx]) attemptToggleJunction(list[idx].id);
+  } else if (e.key === 'e' || e.key === 'E') {
+    toggleEmergencyStop();
   }
 });
+
+const SPEED_STEPS = [0.5, 1, 1.5];
+
+function cycleSpeed() {
+  const idx = SPEED_STEPS.indexOf(gameState.state.speedMultiplier);
+  const next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+  gameState.state.speedMultiplier = next;
+  document.getElementById('btn-speed').textContent = `Speed: ${next}x`;
+}
+
+function toggleEmergencyStop() {
+  if (gameState.state.current !== GAME_STATES.PLAYING) return;
+  gameState.state.emergencyStop = !gameState.state.emergencyStop;
+  const btn = document.getElementById('btn-estop');
+  if (gameState.state.emergencyStop) {
+    gameState.state.alertMessage = 'EMERGENCY STOP ACTIVE — Click E-STOP to recover.';
+    btn.textContent = 'RECOVER';
+    audio.playEmergencyStop();
+  } else {
+    gameState.state.alertMessage = 'Controlled recovery — trains resuming.';
+    btn.textContent = 'E-STOP';
+    audio.playSwitch();
+  }
+  ui.updateHud(gameState.state, trains.getTrains().length);
+}
+
+document.getElementById('btn-speed').addEventListener('click', cycleSpeed);
+document.getElementById('btn-estop').addEventListener('click', toggleEmergencyStop);
 
 document.getElementById('btn-pause').addEventListener('click', () => {
   if (gameState.state.current === GAME_STATES.PLAYING) {

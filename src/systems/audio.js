@@ -37,5 +37,6 @@ export function createAudioSystem() {
     playSwitch: () => playTone(520, 0.06, 'triangle'),
     playArrival: () => playTone(660, 0.12, 'sine'),
     playAlert: () => playTone(180, 0.22, 'sawtooth'),
+    playEmergencyStop: () => playTone(140, 0.3, 'square'),
   };
 }

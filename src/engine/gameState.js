@@ -37,6 +37,8 @@ export function createGameState() {
     deliveries: 0,
     collisions: 0,
     remainingTimeSec: GAME_CONFIG.levels[1].timeLimitSec,
+    speedMultiplier: 1,
+    emergencyStop: false,
     alertMessage: 'All tracks clear.',
     targetDeliveries: GAME_CONFIG.levels[1].targetDeliveries,
     muted: false,
@@ -58,6 +60,7 @@ export function createGameState() {
     state.deliveries = 0;
     state.collisions = 0;
     state.remainingTimeSec = levelCfg.timeLimitSec;
+    state.emergencyStop = false;
     state.alertMessage = 'All tracks clear.';
     state.targetDeliveries = levelCfg.targetDeliveries;
     state.lastReason = '';

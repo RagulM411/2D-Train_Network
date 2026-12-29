@@ -61,7 +61,7 @@ export function createTrainSystem({ geometry, routing }) {
     trains.push(train);
   }
 
-  function update(dt, { onArrival, shouldHold } = {}) {
+  function update(dt, { onArrival, shouldHold, speedMultiplier = 1, emergencyStop = false } = {}) {
     const remaining = [];
 
     for (const train of trains) {
@@ -79,16 +79,21 @@ export function createTrainSystem({ geometry, routing }) {
         continue;
       }
 
-      // Smooth acceleration, congestion braking, or station-approach deceleration
+      // Smooth acceleration, emergency stop, congestion braking, or station-approach deceleration
+      const effectiveTarget = train.targetSpeed * speedMultiplier;
       const congested = shouldHold ? shouldHold(train, trains) : false;
       const approachingStation = Boolean(segment.stationId) && train.progress > 0.65;
 
-      if (congested) {
+      if (emergencyStop) {
+        train.speed = Math.max(0, train.speed - train.deceleration * 3 * dt);
+      } else if (congested) {
         train.speed = Math.max(0, train.speed - train.deceleration * 1.5 * dt);
       } else if (approachingStation) {
         train.speed = Math.max(25, train.speed - train.deceleration * dt);
-      } else if (train.speed < train.targetSpeed) {
-        train.speed = Math.min(train.targetSpeed, train.speed + train.acceleration * dt);
+      } else if (train.speed < effectiveTarget) {
+        train.speed = Math.min(effectiveTarget, train.speed + train.acceleration * dt);
+      } else if (train.speed > effectiveTarget) {
+        train.speed = Math.max(effectiveTarget, train.speed - train.deceleration * dt);
       }
 
       let distanceToTravel = train.speed * dt;
