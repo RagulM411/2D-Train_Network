@@ -140,9 +140,23 @@ function update(dt) {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   geometry.render(ctx);
-  junctions.render(ctx);
+  junctions.render(ctx, geometry);
   trains.render(ctx);
 }
+
+canvas.addEventListener('click', (e) => {
+  if (gameState.state.current !== GAME_STATES.PLAYING) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+
+  const hit = junctions.findJunctionAt(x, y);
+  if (hit && junctions.toggleJunction(hit.id, GAME_CONFIG.gameplay.switchLockWhileOccupied)) {
+    audio.playSwitch();
+  }
+});
 
 document.getElementById('btn-pause').addEventListener('click', () => {
   if (gameState.state.current === GAME_STATES.PLAYING) {
