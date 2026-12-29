@@ -294,15 +294,20 @@ export function createRailwayGeometry() {
       ctx.fillRect(st.x - 32, st.y - 18, 64, 34);
       ctx.strokeRect(st.x - 32, st.y - 18, 64, 34);
 
-      // Station badge
+      // Station symbol (Triangle=NORTHGATE, Circle=CENTRAL, Square=HARBOUR)
       ctx.fillStyle = color;
-      ctx.fillRect(st.x - 14, st.y - 12, 28, 22);
-
-      ctx.fillStyle = '#080c12';
-      ctx.font = `700 13px ${THEME.typography.mono}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(st.id[0], st.x, st.y - 1);
+      ctx.beginPath();
+      if (st.id === 'NORTHGATE') {
+        ctx.moveTo(st.x, st.y - 11);
+        ctx.lineTo(st.x + 11, st.y + 8);
+        ctx.lineTo(st.x - 11, st.y + 8);
+        ctx.closePath();
+      } else if (st.id === 'CENTRAL') {
+        ctx.arc(st.x, st.y - 1, 10, 0, Math.PI * 2);
+      } else {
+        ctx.rect(st.x - 10, st.y - 11, 20, 20);
+      }
+      ctx.fill();
 
       // Station nameboard
       ctx.fillStyle = '#0f172a';

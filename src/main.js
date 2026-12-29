@@ -98,7 +98,7 @@ function update(dt) {
 
   const levelCfg = GAME_CONFIG.levels[gameState.state.currentLevel];
 
-  scheduling.update(dt, {
+  scheduling.update(dt * gameState.state.speedMultiplier, {
     levelConfig: levelCfg,
     portals: geometry.getEntryPortals(),
     geometry,
@@ -246,7 +246,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-const SPEED_STEPS = [0.5, 1, 1.5];
+const SPEED_STEPS = [1, 2, 3];
 
 function cycleSpeed() {
   const idx = SPEED_STEPS.indexOf(gameState.state.speedMultiplier);
@@ -273,6 +273,20 @@ function toggleEmergencyStop() {
 
 document.getElementById('btn-speed').addEventListener('click', cycleSpeed);
 document.getElementById('btn-estop').addEventListener('click', toggleEmergencyStop);
+document.getElementById('btn-restart').addEventListener('click', () => {
+  if (gameState.state.current === GAME_STATES.PAUSED) {
+    gameState.transition(GAME_STATES.PLAYING);
+  }
+  startLevel(gameState.state.currentLevel);
+});
+document.getElementById('btn-menu').addEventListener('click', () => {
+  trains.clear();
+  scheduling.reset();
+  if (gameState.state.current !== GAME_STATES.MENU) {
+    gameState.transition(GAME_STATES.MENU);
+  }
+  ui.syncState(gameState.state);
+});
 
 document.getElementById('btn-pause').addEventListener('click', () => {
   if (gameState.state.current === GAME_STATES.PLAYING) {
