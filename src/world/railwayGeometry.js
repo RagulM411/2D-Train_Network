@@ -201,7 +201,11 @@ export function createRailwayGeometry() {
       ctx.font = `700 14px ${THEME.typography.mono}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(st.id, st.x, st.y);
+      ctx.fillText(st.id[0], st.x, st.y);
+
+      ctx.fillStyle = color;
+      ctx.font = `700 11px ${THEME.typography.mono}`;
+      ctx.fillText(st.id, st.x, st.y + 34);
     }
 
     ctx.restore();

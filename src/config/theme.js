@@ -24,9 +24,9 @@ export const THEME = {
     padBg: '#111924',
     text: '#080c12',
     colors: {
-      A: '#f87171',
-      B: '#38bdf8',
-      C: '#4ade80',
+      NORTHGATE: '#38bdf8',
+      CENTRAL: '#facc15',
+      HARBOUR: '#a855f7',
     },
   },
   train: {

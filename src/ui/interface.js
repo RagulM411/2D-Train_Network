@@ -92,7 +92,7 @@ export function createInterfaceSystem({
       case GAME_STATES.HOW_TO_PLAY:
         setOverlay(
           'How To Play',
-          'Click junctions to switch tracks. Route each train to its matching station (A, B, or C) and prevent collisions.',
+          'Click junctions to switch tracks. Route each train to its matching station (NORTHGATE, CENTRAL, or HARBOUR) and prevent collisions.',
           [{ label: 'Back to Menu', onClick: onMenu }]
         );
         break;

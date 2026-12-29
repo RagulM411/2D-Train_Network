@@ -7,8 +7,8 @@ export const LEVEL_NETWORKS = {
   1: {
     entryPortals: [{ id: 'P1', segmentId: 'L1_S1' }],
     stations: [
-      { id: 'A', x: 1120, y: 200, color: '#f87171' },
-      { id: 'B', x: 1120, y: 520, color: '#38bdf8' },
+      { id: 'NORTHGATE', x: 1120, y: 200, color: '#38bdf8' },
+      { id: 'CENTRAL', x: 1120, y: 520, color: '#facc15' },
     ],
     junctions: [
       { id: 'J1', x: 520, y: 360, branches: ['L1_C1', 'L1_C2'], activeIndex: 0 },
@@ -32,7 +32,7 @@ export const LEVEL_NETWORKS = {
         id: 'L1_S2',
         start: { x: 820, y: 200 },
         end: { x: 1120, y: 200 },
-        stationId: 'A',
+        stationId: 'NORTHGATE',
       },
       {
         id: 'L1_C2',
@@ -45,7 +45,7 @@ export const LEVEL_NETWORKS = {
         id: 'L1_S3',
         start: { x: 820, y: 520 },
         end: { x: 1120, y: 520 },
-        stationId: 'B',
+        stationId: 'CENTRAL',
       },
     ],
   },
@@ -56,9 +56,9 @@ export const LEVEL_NETWORKS = {
       { id: 'P2', segmentId: 'L2_S4' },
     ],
     stations: [
-      { id: 'A', x: 1140, y: 160, color: '#f87171' },
-      { id: 'B', x: 1140, y: 360, color: '#38bdf8' },
-      { id: 'C', x: 1140, y: 560, color: '#4ade80' },
+      { id: 'NORTHGATE', x: 1140, y: 160, color: '#38bdf8' },
+      { id: 'CENTRAL', x: 1140, y: 360, color: '#facc15' },
+      { id: 'HARBOUR', x: 1140, y: 560, color: '#a855f7' },
     ],
     junctions: [
       { id: 'J1', x: 400, y: 260, branches: ['L2_C1', 'L2_C2'], activeIndex: 0 },
@@ -84,7 +84,7 @@ export const LEVEL_NETWORKS = {
         id: 'L2_S2',
         start: { x: 760, y: 160 },
         end: { x: 1140, y: 160 },
-        stationId: 'A',
+        stationId: 'NORTHGATE',
       },
       {
         id: 'L2_C2',
@@ -112,14 +112,14 @@ export const LEVEL_NETWORKS = {
         id: 'L2_S3',
         start: { x: 760, y: 360 },
         end: { x: 1140, y: 360 },
-        stationId: 'B',
+        stationId: 'CENTRAL',
       },
       {
         id: 'L2_C3',
         start: { x: 760, y: 360 },
         control: { x: 900, y: 560 },
         end: { x: 1140, y: 560 },
-        stationId: 'C',
+        stationId: 'HARBOUR',
       },
     ],
   },

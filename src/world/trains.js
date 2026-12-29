@@ -140,7 +140,7 @@ export function createTrainSystem({ geometry, routing }) {
       ctx.font = `700 10px ${THEME.typography.mono}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(train.destinationId, train.x - 2, train.y);
+      ctx.fillText(train.destinationId[0], train.x - 2, train.y);
 
       // Unique train ID tag above locomotive
       ctx.fillStyle = '#94a3b8';
