@@ -33,7 +33,7 @@ export function createJunctionSystem() {
     return junctions[selectedIndex];
   }
 
-  function findJunctionAt(x, y, hitRadius = 28) {
+  function findJunctionAt(x, y, hitRadius = 42) {
     return (
       junctions.find((j) => Math.hypot(j.x - x, j.y - y) <= hitRadius) || null
     );

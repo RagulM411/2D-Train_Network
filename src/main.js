@@ -180,14 +180,28 @@ function attemptToggleJunction(junctionId) {
   }
 }
 
-// Unified mouse & touch interaction
+// Unified mouse & touch interaction (handles object-fit: contain letterboxing)
 canvas.addEventListener('pointerdown', (e) => {
   if (gameState.state.current !== GAME_STATES.PLAYING) return;
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = (e.clientX - rect.left) * scaleX;
-  const y = (e.clientY - rect.top) * scaleY;
+  const canvasRatio = canvas.width / canvas.height;
+  const rectRatio = rect.width / rect.height;
+
+  let drawWidth = rect.width;
+  let drawHeight = rect.height;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (rectRatio > canvasRatio) {
+    drawWidth = rect.height * canvasRatio;
+    offsetX = (rect.width - drawWidth) / 2;
+  } else {
+    drawHeight = rect.width / canvasRatio;
+    offsetY = (rect.height - drawHeight) / 2;
+  }
+
+  const x = ((e.clientX - rect.left - offsetX) / drawWidth) * canvas.width;
+  const y = ((e.clientY - rect.top - offsetY) / drawHeight) * canvas.height;
 
   const hit = junctions.findJunctionAt(x, y);
   if (hit) {
