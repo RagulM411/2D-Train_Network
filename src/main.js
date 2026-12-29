@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from './config/gameConfig.js';
+import { LEVEL_NETWORKS } from './config/levels.js';
 import { GAME_STATES, createGameState } from './engine/gameState.js';
 import { createGameLoop } from './engine/gameLoop.js';
 import { createRailwayGeometry } from './world/railwayGeometry.js';
@@ -62,6 +63,15 @@ function toggleSound() {
 
 function startLevel(levelId) {
   gameState.resetLevel(levelId);
+  const network = LEVEL_NETWORKS[levelId] || LEVEL_NETWORKS[1];
+  geometry.loadNetwork(network);
+  junctions.loadJunctions(network.junctions || []);
+
+  const check = geometry.validateNetwork(junctions.getJunctions());
+  if (!check.valid) {
+    console.error('Invalid railway network:', check.errors);
+  }
+
   trains.clear();
   scheduling.reset();
   if (gameState.state.current !== GAME_STATES.PLAYING) {

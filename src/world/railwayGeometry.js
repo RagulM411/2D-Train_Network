@@ -1,17 +1,20 @@
 import { THEME } from '../config/theme.js';
 
 /**
- * Railway geometry: operational grid, track sleepers/rails, stations, and Canvas 2D rendering.
+ * Railway geometry: straight & curved (quadratic Bezier) tracks,
+ * stations, intersections, and continuous network validation.
  */
 export function createRailwayGeometry() {
   let segments = [];
   let stations = [];
   let entryPortals = [];
+  let intersections = [];
 
   function loadNetwork(networkData) {
     segments = networkData.segments || [];
     stations = networkData.stations || [];
     entryPortals = networkData.entryPortals || [];
+    intersections = networkData.intersections || [];
   }
 
   function getSegmentById(id) {
@@ -24,10 +27,93 @@ export function createRailwayGeometry() {
 
   function getPointOnSegment(segment, progress) {
     const t = Math.max(0, Math.min(1, progress));
+    if (segment.control) {
+      const inv = 1 - t;
+      return {
+        x: inv * inv * segment.start.x + 2 * inv * t * segment.control.x + t * t * segment.end.x,
+        y: inv * inv * segment.start.y + 2 * inv * t * segment.control.y + t * t * segment.end.y,
+      };
+    }
     return {
       x: segment.start.x + (segment.end.x - segment.start.x) * t,
       y: segment.start.y + (segment.end.y - segment.start.y) * t,
     };
+  }
+
+  function getTangentOnSegment(segment, progress) {
+    const t = Math.max(0, Math.min(1, progress));
+    if (segment.control) {
+      const inv = 1 - t;
+      const dx =
+        2 * inv * (segment.control.x - segment.start.x) +
+        2 * t * (segment.end.x - segment.control.x);
+      const dy =
+        2 * inv * (segment.control.y - segment.start.y) +
+        2 * t * (segment.end.y - segment.control.y);
+      return Math.atan2(dy, dx);
+    }
+    return Math.atan2(segment.end.y - segment.start.y, segment.end.x - segment.start.x);
+  }
+
+  function getSegmentLength(segment) {
+    if (!segment.control) {
+      return Math.hypot(segment.end.x - segment.start.x, segment.end.y - segment.start.y) || 1;
+    }
+    let length = 0;
+    let prev = segment.start;
+    const steps = 16;
+    for (let i = 1; i <= steps; i++) {
+      const pt = getPointOnSegment(segment, i / steps);
+      length += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+      prev = pt;
+    }
+    return length || 1;
+  }
+
+  function validateNetwork(junctionList = []) {
+    const errors = [];
+    const segIds = new Set(segments.map((s) => s.id));
+    const junctionIds = new Set(junctionList.map((j) => j.id));
+    const stationIds = new Set(stations.map((st) => st.id));
+
+    for (const portal of entryPortals) {
+      if (!segIds.has(portal.segmentId)) {
+        errors.push(`Entry portal ${portal.id} references missing segment ${portal.segmentId}`);
+      }
+    }
+
+    for (const seg of segments) {
+      if (seg.nextSegmentId && !segIds.has(seg.nextSegmentId)) {
+        errors.push(`Segment ${seg.id} references missing nextSegmentId ${seg.nextSegmentId}`);
+      }
+      if (seg.nextJunctionId && !junctionIds.has(seg.nextJunctionId)) {
+        errors.push(`Segment ${seg.id} references missing nextJunctionId ${seg.nextJunctionId}`);
+      }
+      if (seg.stationId && !stationIds.has(seg.stationId)) {
+        errors.push(`Segment ${seg.id} references missing stationId ${seg.stationId}`);
+      }
+    }
+
+    for (const j of junctionList) {
+      for (const branchId of j.branches || []) {
+        if (!segIds.has(branchId)) {
+          errors.push(`Junction ${j.id} references missing branch ${branchId}`);
+        }
+      }
+    }
+
+    return { valid: errors.length === 0, errors };
+  }
+
+  function traceSegment(ctx, seg) {
+    ctx.beginPath();
+    ctx.moveTo(seg.start.x, seg.start.y);
+    if (seg.control) {
+      ctx.quadraticCurveTo(seg.control.x, seg.control.y, seg.end.x, seg.end.y);
+    } else {
+      ctx.lineTo(seg.end.x, seg.end.y);
+    }
+    ctx.stroke();
   }
 
   function renderGrid(ctx, width, height) {
@@ -53,11 +139,7 @@ export function createRailwayGeometry() {
   }
 
   function renderSleepers(ctx, seg) {
-    const dx = seg.end.x - seg.start.x;
-    const dy = seg.end.y - seg.start.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
+    const len = getSegmentLength(seg);
     const spacing = 16;
     const count = Math.floor(len / spacing);
 
@@ -65,11 +147,14 @@ export function createRailwayGeometry() {
     ctx.lineWidth = 3;
     for (let i = 1; i < count; i++) {
       const t = i / count;
-      const px = seg.start.x + dx * t;
-      const py = seg.start.y + dy * t;
+      const pt = getPointOnSegment(seg, t);
+      const angle = getTangentOnSegment(seg, t) + Math.PI / 2;
+      const nx = Math.cos(angle) * 8;
+      const ny = Math.sin(angle) * 8;
+
       ctx.beginPath();
-      ctx.moveTo(px - nx * 8, py - ny * 8);
-      ctx.lineTo(px + nx * 8, py + ny * 8);
+      ctx.moveTo(pt.x - nx, pt.y - ny);
+      ctx.lineTo(pt.x + nx, pt.y + ny);
       ctx.stroke();
     }
   }
@@ -79,38 +164,25 @@ export function createRailwayGeometry() {
     renderGrid(ctx, ctx.canvas.width, ctx.canvas.height);
     ctx.lineCap = 'round';
 
-    // Ballast bed
     ctx.strokeStyle = THEME.track.ballast;
     ctx.lineWidth = 18;
-    for (const seg of segments) {
-      ctx.beginPath();
-      ctx.moveTo(seg.start.x, seg.start.y);
-      ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.stroke();
-    }
+    for (const seg of segments) traceSegment(ctx, seg);
 
-    // Sleepers / ties
-    for (const seg of segments) {
-      renderSleepers(ctx, seg);
-    }
+    for (const seg of segments) renderSleepers(ctx, seg);
 
-    // Outer rail & inner highlight
     ctx.strokeStyle = THEME.track.rail;
     ctx.lineWidth = 5;
-    for (const seg of segments) {
-      ctx.beginPath();
-      ctx.moveTo(seg.start.x, seg.start.y);
-      ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.stroke();
-    }
+    for (const seg of segments) traceSegment(ctx, seg);
 
     ctx.strokeStyle = THEME.track.railHighlight;
     ctx.lineWidth = 1.5;
-    for (const seg of segments) {
-      ctx.beginPath();
-      ctx.moveTo(seg.start.x, seg.start.y);
-      ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.stroke();
+    for (const seg of segments) traceSegment(ctx, seg);
+
+    // Intersections
+    for (const ix of intersections) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ix.x - 10, ix.y - 10, 20, 20);
     }
 
     // Stations
@@ -140,6 +212,9 @@ export function createRailwayGeometry() {
     getSegmentById,
     getStationById,
     getPointOnSegment,
+    getTangentOnSegment,
+    getSegmentLength,
+    validateNetwork,
     getSegments: () => segments,
     getStations: () => stations,
     getEntryPortals: () => entryPortals,

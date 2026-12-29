@@ -39,10 +39,7 @@ export function createTrainSystem({ geometry, routing }) {
       const segment = geometry.getSegmentById(train.segmentId);
       if (!segment) continue;
 
-      const dx = segment.end.x - segment.start.x;
-      const dy = segment.end.y - segment.start.y;
-      const length = Math.hypot(dx, dy) || 1;
-
+      const length = geometry.getSegmentLength(segment);
       train.progress += (train.speed * dt) / length;
 
       if (train.progress >= 1) {
@@ -66,10 +63,7 @@ export function createTrainSystem({ geometry, routing }) {
         const pos = geometry.getPointOnSegment(activeSeg, train.progress);
         train.x = pos.x;
         train.y = pos.y;
-        train.angle = Math.atan2(
-          activeSeg.end.y - activeSeg.start.y,
-          activeSeg.end.x - activeSeg.start.x
-        );
+        train.angle = geometry.getTangentOnSegment(activeSeg, train.progress);
       }
 
       remaining.push(train);
