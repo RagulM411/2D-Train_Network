@@ -40,7 +40,7 @@ export function createInterfaceSystem({
     elLevel.textContent = String(state.currentLevel);
     elDeliveries.textContent = `${state.deliveries} / ${state.targetDeliveries}`;
     elScore.textContent = String(state.score);
-    if (elTime) elTime.textContent = formatTime(state.elapsedTimeSec || 0);
+    if (elTime) elTime.textContent = formatTime(state.remainingTimeSec ?? 0);
     if (elDestinations) elDestinations.textContent = String(levelCfg.destinations.length);
     if (elCollisions) elCollisions.textContent = String(state.collisions || 0);
     if (elPanelMission) {
@@ -131,24 +131,36 @@ export function createInterfaceSystem({
         break;
 
       case GAME_STATES.LEVEL_COMPLETE:
-        setOverlay(`Level ${state.currentLevel} Complete`, `Score: ${state.score}`, [
-          { label: 'Next Level', onClick: () => onStartLevel(state.currentLevel + 1) },
-          { label: 'Return to Menu', onClick: onMenu, secondary: true },
-        ]);
+        setOverlay(
+          `YOU WIN — Level ${state.currentLevel} Complete`,
+          `Score: ${state.score} | Deliveries: ${state.deliveries}/${state.targetDeliveries}`,
+          [
+            { label: 'Next Level', onClick: () => onStartLevel(state.currentLevel + 1) },
+            { label: 'Return to Menu', onClick: onMenu, secondary: true },
+          ]
+        );
         break;
 
       case GAME_STATES.GAME_OVER:
-        setOverlay('Game Over', state.lastReason || 'Network incident occurred.', [
-          { label: 'Retry Level', onClick: onRestart },
-          { label: 'Return to Menu', onClick: onMenu, secondary: true },
-        ]);
+        setOverlay(
+          'YOU LOSE — Mission Failed',
+          `${state.lastReason || 'Network incident occurred.'} Score: ${state.score}`,
+          [
+            { label: 'Retry Level', onClick: onRestart },
+            { label: 'Return to Menu', onClick: onMenu, secondary: true },
+          ]
+        );
         break;
 
       case GAME_STATES.VICTORY:
-        setOverlay('Victory!', `All levels cleared. Final Score: ${state.score}`, [
-          { label: 'Play Again', onClick: () => onStartLevel(1) },
-          { label: 'Return to Menu', onClick: onMenu, secondary: true },
-        ]);
+        setOverlay(
+          'YOU WIN — All Missions Complete!',
+          `Final Score: ${state.score} | Total Collisions: ${state.collisions}`,
+          [
+            { label: 'Play Again', onClick: () => onStartLevel(1) },
+            { label: 'Return to Menu', onClick: onMenu, secondary: true },
+          ]
+        );
         break;
 
       case GAME_STATES.PLAYING:

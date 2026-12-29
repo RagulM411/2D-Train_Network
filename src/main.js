@@ -86,7 +86,16 @@ function startLevel(levelId) {
 function update(dt) {
   if (gameState.state.current !== GAME_STATES.PLAYING) return;
 
-  gameState.state.elapsedTimeSec += dt;
+  gameState.state.remainingTimeSec = Math.max(0, gameState.state.remainingTimeSec - dt);
+  if (gameState.state.remainingTimeSec <= 0) {
+    gameState.state.alertMessage = 'TIME EXPIRED!';
+    audio.playAlert();
+    gameState.state.lastReason = 'Time limit expired.';
+    gameState.transition(GAME_STATES.GAME_OVER);
+    ui.syncState(gameState.state);
+    return;
+  }
+
   const levelCfg = GAME_CONFIG.levels[gameState.state.currentLevel];
 
   scheduling.update(dt, {
