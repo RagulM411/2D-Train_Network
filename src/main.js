@@ -117,7 +117,8 @@ function update(dt) {
     speedMultiplier: gameState.state.speedMultiplier,
     emergencyStop: gameState.state.emergencyStop,
     shouldHold: (train, allTrains) => collisions.isCongestedAhead(train, allTrains),
-    onArrival: (_train, result) => {
+    onArrival: (train, result) => {
+      geometry.triggerArrivalEffect(train.destinationId, result.correct);
       if (result.correct) {
         scoring.recordCorrectDelivery(true);
         audio.playArrival();

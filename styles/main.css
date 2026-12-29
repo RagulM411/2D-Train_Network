@@ -221,6 +221,32 @@ body {
   color: var(--pill-color, var(--accent));
 }
 
+@media (max-width: 768px) {
+  body {
+    padding: 6px;
+    align-items: flex-start;
+  }
+
+  #hud-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .hud-group {
+    gap: 8px;
+  }
+
+  .hud-item {
+    font-size: 0.78rem;
+  }
+
+  #info-panels {
+    grid-template-columns: 1fr;
+  }
+}
+
 #stage-container {
   position: relative;
   width: 100%;

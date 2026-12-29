@@ -9,6 +9,7 @@ export function createRailwayGeometry() {
   let stations = [];
   let entryPortals = [];
   let intersections = [];
+  let arrivalEffects = [];
 
   function loadNetwork(networkData) {
     segments = networkData.segments || [];
@@ -208,11 +209,32 @@ export function createRailwayGeometry() {
       ctx.fillText(st.id, st.x, st.y + 34);
     }
 
+    // Station arrival feedback ripples
+    arrivalEffects = arrivalEffects.filter((ef) => ef.life > 0);
+    for (const ef of arrivalEffects) {
+      ef.life = Math.max(0, ef.life - 0.04);
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, 24 + (1 - ef.life) * 26, 0, Math.PI * 2);
+      ctx.strokeStyle = ef.correct
+        ? `rgba(74, 222, 128, ${ef.life})`
+        : `rgba(248, 113, 113, ${ef.life})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
     ctx.restore();
+  }
+
+  function triggerArrivalEffect(stationId, correct) {
+    const st = getStationById(stationId);
+    if (st) {
+      arrivalEffects.push({ x: st.x, y: st.y, correct, life: 1 });
+    }
   }
 
   return {
     loadNetwork,
+    triggerArrivalEffect,
     getSegmentById,
     getStationById,
     getPointOnSegment,

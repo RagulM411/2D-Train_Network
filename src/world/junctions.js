@@ -14,6 +14,7 @@ export function createJunctionSystem() {
       activeIndex: j.activeIndex ?? 0,
       occupied: false,
       radius: 18,
+      pulse: 0,
     }));
     selectedIndex = 0;
   }
@@ -49,6 +50,7 @@ export function createJunctionSystem() {
     }
 
     junction.activeIndex = (junction.activeIndex + 1) % junction.branches.length;
+    junction.pulse = 1;
     selectedIndex = junctions.indexOf(junction);
     return { ok: true };
   }
@@ -108,6 +110,15 @@ export function createJunctionSystem() {
       ctx.strokeStyle = color;
       ctx.stroke();
       ctx.shadowBlur = 0;
+
+      if (j.pulse > 0) {
+        j.pulse = Math.max(0, j.pulse - 0.05);
+        ctx.beginPath();
+        ctx.arc(j.x, j.y, j.radius + (1 - j.pulse) * 16, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${j.pulse * 0.7})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
 
       const activeSegId = getActiveBranch(j.id);
       const activeSeg = geometry?.getSegmentById(activeSegId);
