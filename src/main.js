@@ -91,7 +91,7 @@ function update(dt) {
     onSpawn: () => {
       const portals = geometry.getEntryPortals();
       if (!portals.length) return;
-      const portal = portals[0];
+      const portal = portals[Math.floor(Math.random() * portals.length)];
       const dest =
         levelCfg.destinations[Math.floor(Math.random() * levelCfg.destinations.length)];
       trains.spawnTrain({
