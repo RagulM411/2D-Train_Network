@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from './config/gameConfig.js';
 import { LEVEL_NETWORKS } from './config/levels.js';
+import { THEME } from './config/theme.js';
 import { GAME_STATES, createGameState } from './engine/gameState.js';
 import { createGameLoop } from './engine/gameLoop.js';
 import { createRailwayGeometry } from './world/railwayGeometry.js';
@@ -72,8 +73,10 @@ function startLevel(levelId) {
     console.error('Invalid railway network:', check.errors);
   }
 
+  const levelCfg = GAME_CONFIG.levels[levelId] || GAME_CONFIG.levels[1];
   trains.clear();
-  scheduling.reset();
+  scheduling.reset(levelCfg, geometry.getEntryPortals(), geometry);
+  ui.updateIncoming(scheduling.getUpcoming(), THEME.station.colors);
   if (gameState.state.current !== GAME_STATES.PLAYING) {
     gameState.transition(GAME_STATES.PLAYING);
   }
@@ -87,20 +90,18 @@ function update(dt) {
 
   scheduling.update(dt, {
     levelConfig: levelCfg,
-    activeTrainCount: trains.getTrains().length,
-    onSpawn: () => {
-      const portals = geometry.getEntryPortals();
-      if (!portals.length) return;
-      const portal = portals[Math.floor(Math.random() * portals.length)];
-      const dest =
-        levelCfg.destinations[Math.floor(Math.random() * levelCfg.destinations.length)];
+    portals: geometry.getEntryPortals(),
+    geometry,
+    activeTrains: trains.getTrains(),
+    onSpawn: (entry) => {
       trains.spawnTrain({
-        segmentId: portal.segmentId,
-        destinationId: dest,
+        segmentId: entry.segmentId,
+        destinationId: entry.destinationId,
         speed: levelCfg.trainSpeed,
       });
     },
   });
+  ui.updateIncoming(scheduling.getUpcoming(), THEME.station.colors);
 
   trains.update(dt, {
     onArrival: (_train, result) => {

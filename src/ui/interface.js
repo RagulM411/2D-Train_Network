@@ -17,6 +17,7 @@ export function createInterfaceSystem({
   const elDeliveries = document.getElementById('hud-deliveries');
   const elScore = document.getElementById('hud-score');
   const elLives = document.getElementById('hud-lives');
+  const elIncomingList = document.getElementById('incoming-list');
   const btnMute = document.getElementById('btn-mute');
   const overlay = document.getElementById('ui-overlay');
   const overlayTitle = document.getElementById('overlay-title');
@@ -135,6 +136,27 @@ export function createInterfaceSystem({
 
   return {
     updateHud,
+    updateIncoming(upcoming = [], colors = {}) {
+      if (!elIncomingList) return;
+      elIncomingList.innerHTML = '';
+      if (!upcoming.length) {
+        elIncomingList.textContent = '—';
+        return;
+      }
+      for (const item of upcoming) {
+        const chip = document.createElement('span');
+        chip.className = 'incoming-chip';
+        const dot = document.createElement('span');
+        dot.className = 'incoming-dot';
+        dot.style.backgroundColor = colors[item.destinationId] || '#38bdf8';
+        const etaSec = (item.etaMs / 1000).toFixed(1);
+        chip.appendChild(dot);
+        chip.appendChild(
+          document.createTextNode(`${item.id} → ${item.destinationId} (${item.portalId}) ${etaSec}s`)
+        );
+        elIncomingList.appendChild(chip);
+      }
+    },
     syncState,
   };
 }
